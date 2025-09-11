@@ -1004,7 +1004,7 @@
           
           if (response.ok) {
             // 成功建立
-            addMessage(\`✅ 行程「\${eventData.title}」已成功建立！\\n📅 日期：\${eventData.date}\\n⏰ 時間：\${eventData.startTime} - \${eventData.endTime}\${eventData.location ? '\\n📍 地點：' + eventData.location : ''}\`, 'bot');
+            addMessage(`✅ 行程「${eventData.title}」已成功建立！\n📅 日期：${eventData.date}\n⏰ 時間：${eventData.startTime} - ${eventData.endTime}${eventData.location ? '\n📍 地點：' + eventData.location : ''}`, 'bot');
             
             // 隱藏表單
             hideScheduleForm();
@@ -1027,8 +1027,8 @@
     
     // 建立Google Calendar事件JSON格式
     function createGoogleCalendarEvent(eventData) {
-      const startDateTime = \`\${eventData.date}T\${eventData.startTime}:00\`;
-      const endDateTime = \`\${eventData.date}T\${eventData.endTime}:00\`;
+      const startDateTime = `${eventData.date}T${eventData.startTime}:00`;
+      const endDateTime = `${eventData.date}T${eventData.endTime}:00`;
       
       return {
         summary: eventData.title,
