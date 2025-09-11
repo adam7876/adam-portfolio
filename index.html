@@ -904,6 +904,356 @@
         }
       });
     }
+
+    // 元素
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+    const yearEl = document.getElementById('y');
+    yearEl.textContent = new Date().getFullYear();
+
+    // 根據 hash 顯示對應分頁（預設顯示個人資訊）
+    function showTab(id){
+      tabs.forEach(t=>{
+        const active = ('panel-' + t.id.replace('tab-','')) === id;
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+        t.tabIndex = active ? 0 : -1;
+      });
+      panels.forEach(p=>{
+        p.hidden = (p.id !== id);
+      });
+    }
+    function idFromHash(){
+      const hash = (location.hash || '').replace('#','');
+      const ids = panels.map(p=>p.id);
+      return ids.includes(hash) ? hash : 'panel-info';
+    }
+
+    // 點擊切換
+    tabs.forEach(t=>{
+      t.addEventListener('click', ()=>{
+        const targetId = t.getAttribute('aria-controls');
+        history.replaceState(null,'','#'+targetId);
+        showTab(targetId);
+      });
+      // 鍵盤左右切換
+      t.addEventListener('keydown', (e)=>{
+        if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+          e.preventDefault();
+          const i = tabs.indexOf(t);
+          const next = e.key==='ArrowRight' ? (i+1)%tabs.length : (i-1+tabs.length)%tabs.length;
+          tabs[next].focus(); tabs[next].click();
+        }
+      });
+    });
+
+    // 初次載入/返回時同步
+    window.addEventListener('hashchange', ()=>showTab(idFromHash()));
+    showTab(idFromHash());
+
+    // PWA Service Worker 註冊
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((registration) => {
+            console.log('SW registered: ', registration);
+          })
+          .catch((registrationError) => {
+            console.log('SW registration failed: ', registrationError);
+          });
+      });
+    }
+
+    // PWA 安裝提示
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      
+      // 顯示安裝提示
+      showInstallPrompt();
+    });
+
+    function showInstallPrompt() {
+      // 創建安裝提示橫幅
+      const installBanner = document.createElement('div');
+      installBanner.id = 'install-banner';
+      installBanner.innerHTML = `
+        <div style="
+          position: fixed; top: 20px; left: 50%; transform: translateX(-50%); 
+          background: linear-gradient(135deg, var(--accent), var(--accent-2)); 
+          color: #fff; padding: 12px 20px; border-radius: 12px; 
+          box-shadow: 0 4px 20px rgba(76,194,255,.3); z-index: 1000;
+          display: flex; align-items: center; gap: 12px; font-weight: 600;
+          animation: slideDown 0.3s ease;
+        ">
+          📱 將此網站安裝到您的手機桌面
+          <button onclick="installPWA()" style="
+            background: rgba(255,255,255,.2); border: none; color: #fff; 
+            padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+          ">安裝</button>
+          <button onclick="dismissInstallPrompt()" style="
+            background: transparent; border: none; color: #fff; 
+            padding: 6px; border-radius: 8px; cursor: pointer; font-size: 18px;
+          ">×</button>
+        </div>
+      `;
+      document.body.appendChild(installBanner);
+      
+      // 5秒後自動隱藏
+      setTimeout(() => {
+        dismissInstallPrompt();
+      }, 10000);
+    }
+
+    function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            console.log('用戶接受了安裝');
+          }
+          deferredPrompt = null;
+          dismissInstallPrompt();
+        });
+      }
+    }
+
+    function dismissInstallPrompt() {
+      const banner = document.getElementById('install-banner');
+      if (banner) {
+        banner.style.animation = 'slideUp 0.3s ease';
+        setTimeout(() => banner.remove(), 300);
+      }
+    }
+
+    // 添加動畫樣式
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideDown {
+        from { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+        to { transform: translateX(-50%) translateY(0); opacity: 1; }
+      }
+      @keyframes slideUp {
+        from { transform: translateX(-50%) translateY(0); opacity: 1; }
+        to { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    // 智能對話框功能
+    const chatWidget = document.getElementById('chatWidget');
+    const chatToggle = document.getElementById('chatToggle');
+    const chatPanel = document.getElementById('chatPanel');
+    const chatClose = document.getElementById('chatClose');
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const chatSend = document.getElementById('chatSend');
+    const notificationDot = document.getElementById('notificationDot');
+    
+    let chatOpen = false;
+    let isWaitingResponse = false;
+    
+    // 網站內容上下文（用於AI判斷）
+    const websiteContext = {
+      name: "Adam",
+      title: "Snowboard Instructor · AI Lecturer", 
+      services: ["Google Workspace 自動化", "GAS / Apps Script", "生成式 AI 教學", "Snowboard Coaching"],
+      background: "曾在半導體產業任職九年，後轉為單板滑雪教練與 AI 講師",
+      expertise: ["企業與公部門數位轉型課程設計", "Google Apps Script 自動化與資料看板", "生成式 AI 工作坊", "單板滑雪教學"],
+      contact: {
+        email: "adam.snowboard@gmail.com",
+        line: "adamsnow2024", 
+        telegram: "@adamsnowboard",
+        github: "https://github.com/adamtsai",
+        linkedin: "https://linkedin.com/in/adamtsai"
+      },
+      location: "台灣／冬季日本"
+    };
+    
+    // 切換對話框
+    if (chatToggle) {
+      chatToggle.addEventListener('click', () => {
+        toggleChat();
+      });
+    }
+    
+    if (chatClose) {
+      chatClose.addEventListener('click', () => {
+        toggleChat();
+      });
+    }
+    
+    function toggleChat() {
+      chatOpen = !chatOpen;
+      if (chatPanel) {
+        chatPanel.style.display = chatOpen ? 'flex' : 'none';
+      }
+      if (chatOpen && chatInput) {
+        chatInput.focus();
+        if (notificationDot) {
+          notificationDot.style.display = 'none';
+        }
+      }
+    }
+    
+    // 發送訊息
+    if (chatSend) {
+      chatSend.addEventListener('click', () => {
+        sendMessage();
+      });
+    }
+    
+    if (chatInput) {
+      chatInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+    }
+    
+    // 建議問題
+    function sendSuggestion(text) {
+      if (chatInput) {
+        chatInput.value = text;
+        sendMessage();
+      }
+    }
+    
+    async function sendMessage() {
+      if (!chatInput) return;
+      const message = chatInput.value.trim();
+      if (!message || isWaitingResponse) return;
+      
+      // 顯示用戶訊息
+      addMessage(message, 'user');
+      chatInput.value = '';
+      
+      // 顯示打字指示器
+      showTypingIndicator();
+      isWaitingResponse = true;
+      if (chatSend) chatSend.disabled = true;
+      
+      try {
+        // 暫時使用本地回覆
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        // 移除打字指示器
+        removeTypingIndicator();
+        
+        // 顯示AI回覆
+        const reply = getLocalResponse(message);
+        addMessage(reply, 'bot');
+        
+      } catch (error) {
+        removeTypingIndicator();
+        addMessage('連線發生問題，請稍後再試。如有急需，請直接Email聯絡：adam.snowboard@gmail.com', 'bot');
+        console.error('Chat error:', error);
+      } finally {
+        isWaitingResponse = false;
+        if (chatSend) chatSend.disabled = false;
+      }
+    }
+    
+    // 簡化版本：直接使用本地邏輯判斷
+    function getLocalResponse(message) {
+      const msg = message.toLowerCase();
+      
+      // 服務相關問題
+      if (msg.includes('服務') || msg.includes('教學') || msg.includes('課程')) {
+        return "Adam提供以下服務：\\n• AI教學與數位轉型課程\\n• Google Apps Script自動化\\n• 單板滑雪教學\\n• 企業AI工作坊\\n\\n需要詳細了解可透過AI客服表單提交具體需求！";
+      }
+      
+      // 聯絡方式
+      if (msg.includes('聯絡') || msg.includes('contact') || msg.includes('email')) {
+        return "可以透過以下方式聯絡Adam：\\n📧 Email: adam.snowboard@gmail.com\\n📱 LINE: adamsnow2024\\n💬 Telegram: @adamsnowboard\\n\\n也歡迎使用網站上的AI客服表單！";
+      }
+      
+      // 背景經歷
+      if (msg.includes('背景') || msg.includes('經歷') || msg.includes('經驗')) {
+        return "Adam擁有豐富的跨領域經驗：\\n• 半導體產業9年資歷\\n• 專業單板滑雪教練\\n• AI講師與數位轉型顧問\\n\\n專精於將技術知識轉化為實用的教學內容。";
+      }
+      
+      // 非相關問題
+      if (msg.includes('天氣') || msg.includes('新聞') || msg.includes('股票') || msg.includes('政治')) {
+        return "抱歉，我只能回答關於Adam和此網站的相關問題。如果您有其他需求，建議直接與Adam聯絡：adam.snowboard@gmail.com";
+      }
+      
+      // 預設回覆
+      return "感謝您的提問！我專門回答關於Adam的服務、背景和聯絡方式等問題。您可以：\\n• 點擊上方建議問題\\n• 詢問Adam的專業服務\\n• 了解聯絡方式\\n• 使用AI客服表單提交詳細需求";
+    }
+    
+    function addMessage(text, sender) {
+      if (!chatMessages) return;
+      
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}-message`;
+      
+      const avatarDiv = document.createElement('div');
+      avatarDiv.className = 'message-avatar';
+      avatarDiv.textContent = sender === 'bot' ? '🤖' : '👤';
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      
+      const textDiv = document.createElement('div');
+      textDiv.className = 'message-text';
+      textDiv.innerHTML = text.replace(/\\n/g, '<br>');
+      
+      const timeDiv = document.createElement('div');
+      timeDiv.className = 'message-time';
+      timeDiv.textContent = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit'});
+      
+      contentDiv.appendChild(textDiv);
+      contentDiv.appendChild(timeDiv);
+      
+      messageDiv.appendChild(avatarDiv);
+      messageDiv.appendChild(contentDiv);
+      
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      
+      // 如果對話框未開啟且是bot訊息，顯示通知點
+      if (!chatOpen && sender === 'bot' && notificationDot) {
+        notificationDot.style.display = 'block';
+      }
+    }
+    
+    function showTypingIndicator() {
+      if (!chatMessages) return;
+      
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'message bot-message';
+      typingDiv.id = 'typing-indicator';
+      
+      typingDiv.innerHTML = `
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+          <div class="typing-indicator">
+            <span>AI思考中</span>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      `;
+      
+      chatMessages.appendChild(typingDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function removeTypingIndicator() {
+      const typingIndicator = document.getElementById('typing-indicator');
+      if (typingIndicator) {
+        typingIndicator.remove();
+      }
+    }
+    
+    // 全域函數
+    window.sendSuggestion = sendSuggestion;
+    window.installPWA = installPWA;
+    window.dismissInstallPrompt = dismissInstallPrompt;
+
   </script>
 </body>
 </html>
