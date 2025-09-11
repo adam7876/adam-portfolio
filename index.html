@@ -208,6 +208,54 @@
       .chat-panel{width:320px; height:450px}
       .chat-widget{right:10px; bottom:10px}
     }
+    /* 日程安排表單樣式 */
+    .schedule-form{
+      position:absolute; top:0; left:0; right:0; bottom:0; background:var(--card);
+      border-radius:16px; padding:0; z-index:10; display:flex; flex-direction:column
+    }
+    .schedule-header{
+      padding:16px 20px; background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      color:#fff; display:flex; align-items:center; justify-content:space-between;
+      border-radius:16px 16px 0 0
+    }
+    .schedule-header h3{margin:0; font-size:1rem; font-weight:700}
+    .close-schedule{background:none; border:none; color:#fff; font-size:20px; cursor:pointer; padding:0}
+    .calendar-form{padding:20px; flex:1; overflow-y:auto}
+    .form-row{margin-bottom:16px}
+    .form-row.half{display:flex; gap:12px}
+    .form-group{margin-bottom:0}
+    .form-group.half{flex:1}
+    .form-group label{
+      display:block; margin-bottom:6px; font-weight:600; color:var(--text); font-size:.9rem
+    }
+    .calendar-form input, .calendar-form textarea, .calendar-form select{
+      width:100%; padding:10px 12px; border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05); border-radius:8px; color:var(--text);
+      font-size:.9rem; font-family:inherit; transition:.2s border-color ease
+    }
+    .calendar-form input:focus, .calendar-form textarea:focus{
+      border-color:var(--accent); outline:none; background:rgba(255,255,255,.08)
+    }
+    .calendar-form textarea{resize:vertical; min-height:40px}
+    .form-actions{
+      display:flex; gap:12px; justify-content:flex-end; padding-top:16px;
+      border-top:1px solid rgba(255,255,255,.08)
+    }
+    .btn-cancel{
+      background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+      color:var(--text); padding:10px 16px; border-radius:8px; cursor:pointer;
+      font-weight:600; transition:.2s all ease
+    }
+    .btn-cancel:hover{background:rgba(255,255,255,.15)}
+    .btn-create-event{
+      background:linear-gradient(135deg,var(--accent),var(--accent-2)); border:none;
+      color:#fff; padding:10px 20px; border-radius:8px; cursor:pointer;
+      font-weight:600; transition:.2s all ease; display:flex; align-items:center; gap:8px
+    }
+    .btn-create-event:hover{transform:translateY(-1px); box-shadow:0 4px 12px rgba(76,194,255,.3)}
+    .btn-create-event:disabled{opacity:.6; cursor:not-allowed; transform:none}
+    .schedule-btn{background:linear-gradient(135deg,#ff6b6b,#ee5a24) !important; color:#fff !important}
+    .schedule-btn:hover{background:linear-gradient(135deg,#ee5a24,#ff6b6b) !important}
   </style>
 </head>
 <body>
@@ -447,6 +495,7 @@
           <button class="suggestion-btn" onclick="sendSuggestion('Adam提供哪些服務？')">Adam提供哪些服務？</button>
           <button class="suggestion-btn" onclick="sendSuggestion('如何聯絡Adam？')">如何聯絡Adam？</button>
           <button class="suggestion-btn" onclick="sendSuggestion('Adam的專業背景是什麼？')">Adam的專業背景？</button>
+          <button class="suggestion-btn schedule-btn" onclick="showScheduleForm()">📅 安排行程</button>
         </div>
         <div class="chat-input-area">
           <input type="text" id="chatInput" placeholder="詢問關於Adam或此網站的問題..." maxlength="200">
@@ -456,6 +505,62 @@
         </div>
         <div class="chat-disclaimer">
           <small>💡 此AI助手專門回答網站相關問題</small>
+        </div>
+        
+        <!-- 日程安排表單 -->
+        <div id="scheduleForm" class="schedule-form" style="display: none;">
+          <div class="schedule-header">
+            <h3>📅 新增行程到 Google Calendar</h3>
+            <button onclick="hideScheduleForm()" class="close-schedule">×</button>
+          </div>
+          <form id="calendarForm" class="calendar-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="eventTitle">行程名稱 *</label>
+                <input type="text" id="eventTitle" required placeholder="例：與客戶會議">
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="eventDate">日期 *</label>
+                <input type="date" id="eventDate" required>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group half">
+                <label for="startTime">開始時間 *</label>
+                <input type="time" id="startTime" required>
+              </div>
+              <div class="form-group half">
+                <label for="endTime">結束時間 *</label>
+                <input type="time" id="endTime" required>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="eventLocation">活動地點</label>
+                <input type="text" id="eventLocation" placeholder="例：台北市信義區...">
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="eventDescription">備註說明</label>
+                <textarea id="eventDescription" rows="2" placeholder="其他相關資訊..."></textarea>
+              </div>
+            </div>
+            
+            <div class="form-actions">
+              <button type="button" onclick="hideScheduleForm()" class="btn-cancel">取消</button>
+              <button type="submit" class="btn-create-event">
+                <span class="btn-text">🗓️ 建立行程</span>
+                <span class="btn-loading" style="display: none;">⏳ 建立中...</span>
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
@@ -806,10 +911,183 @@
       }
     }
     
+    // 日程安排功能
+    function showScheduleForm() {
+      const scheduleForm = document.getElementById('scheduleForm');
+      const chatSuggestions = document.querySelector('.chat-suggestions');
+      const chatInput = document.getElementById('chatInput');
+      
+      if (scheduleForm) {
+        scheduleForm.style.display = 'flex';
+        // 設定預設日期為今天
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('eventDate').value = today;
+        
+        // 設定預設時間
+        const now = new Date();
+        const currentTime = now.toTimeString().slice(0, 5);
+        const endTime = new Date(now.getTime() + 60 * 60 * 1000).toTimeString().slice(0, 5);
+        document.getElementById('startTime').value = currentTime;
+        document.getElementById('endTime').value = endTime;
+        
+        // 隱藏聊天建議
+        if (chatSuggestions) chatSuggestions.style.display = 'none';
+        if (chatInput) chatInput.style.display = 'none';
+        
+        // 聚焦到第一個輸入框
+        setTimeout(() => {
+          document.getElementById('eventTitle').focus();
+        }, 100);
+      }
+    }
+    
+    function hideScheduleForm() {
+      const scheduleForm = document.getElementById('scheduleForm');
+      const chatSuggestions = document.querySelector('.chat-suggestions');
+      const chatInput = document.getElementById('chatInput');
+      
+      if (scheduleForm) {
+        scheduleForm.style.display = 'none';
+        // 顯示聊天介面
+        if (chatSuggestions) chatSuggestions.style.display = 'flex';
+        if (chatInput) chatInput.style.display = 'block';
+        
+        // 清空表單
+        document.getElementById('calendarForm').reset();
+      }
+    }
+    
+    // 日程表單提交處理
+    const calendarForm = document.getElementById('calendarForm');
+    if (calendarForm) {
+      calendarForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const submitBtn = calendarForm.querySelector('.btn-create-event');
+        const btnText = submitBtn.querySelector('.btn-text');
+        const btnLoading = submitBtn.querySelector('.btn-loading');
+        
+        // 顯示載入狀態
+        submitBtn.disabled = true;
+        btnText.style.display = 'none';
+        btnLoading.style.display = 'inline';
+        
+        // 收集表單資料
+        const eventData = {
+          type: 'calendar_event',
+          title: document.getElementById('eventTitle').value,
+          date: document.getElementById('eventDate').value,
+          startTime: document.getElementById('startTime').value,
+          endTime: document.getElementById('endTime').value,
+          location: document.getElementById('eventLocation').value || '',
+          description: document.getElementById('eventDescription').value || '',
+          timestamp: new Date().toISOString()
+        };
+        
+        // 轉換為 Google Calendar API 格式
+        const calendarEvent = createGoogleCalendarEvent(eventData);
+        
+        try {
+          // 發送到Make.com處理
+          const response = await fetch('https://hook.us2.make.com/ejbhdpxrgk8n2xdvxhxf2l6tquikwwn8', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              type: 'calendar_create',
+              eventData: eventData,
+              googleCalendarData: calendarEvent,
+              instructions: 'Please create this event in Google Calendar using the provided data.'
+            })
+          });
+          
+          if (response.ok) {
+            // 成功建立
+            addMessage(\`✅ 行程「\${eventData.title}」已成功建立！\\n📅 日期：\${eventData.date}\\n⏰ 時間：\${eventData.startTime} - \${eventData.endTime}\${eventData.location ? '\\n📍 地點：' + eventData.location : ''}\`, 'bot');
+            
+            // 隱藏表單
+            hideScheduleForm();
+            
+          } else {
+            throw new Error('建立失敗');
+          }
+        } catch (error) {
+          // 錯誤處理
+          addMessage('❌ 行程建立失敗，請稍後再試或直接透過Google Calendar建立。', 'bot');
+          console.error('Calendar creation error:', error);
+        } finally {
+          // 恢復按鈕狀態
+          submitBtn.disabled = false;
+          btnText.style.display = 'inline';
+          btnLoading.style.display = 'none';
+        }
+      });
+    }
+    
+    // 建立Google Calendar事件JSON格式
+    function createGoogleCalendarEvent(eventData) {
+      const startDateTime = \`\${eventData.date}T\${eventData.startTime}:00\`;
+      const endDateTime = \`\${eventData.date}T\${eventData.endTime}:00\`;
+      
+      return {
+        summary: eventData.title,
+        description: eventData.description,
+        location: eventData.location,
+        start: {
+          dateTime: startDateTime,
+          timeZone: 'Asia/Taipei'
+        },
+        end: {
+          dateTime: endDateTime,
+          timeZone: 'Asia/Taipei'
+        },
+        reminders: {
+          useDefault: false,
+          overrides: [
+            {method: 'popup', minutes: 15},
+            {method: 'email', minutes: 60}
+          ]
+        }
+      };
+    }
+    
+    // 智能日程解析功能
+    function parseScheduleFromText(message) {
+      const msg = message.toLowerCase();
+      
+      // 檢測是否為排程請求
+      if (msg.includes('安排') || msg.includes('預約') || msg.includes('約會') || msg.includes('會議') || msg.includes('行程')) {
+        // 建議使用表單
+        addMessage('我可以幫您安排行程到Google Calendar！請點擊「📅 安排行程」按鈕來填寫詳細資訊。', 'bot');
+        return true;
+      }
+      return false;
+    }
+    
+    // 修改原本的sendMessage函數，加入日程檢測
+    const originalSendMessage = sendMessage;
+    sendMessage = async function() {
+      if (!chatInput) return;
+      const message = chatInput.value.trim();
+      if (!message || isWaitingResponse) return;
+      
+      // 檢查是否為排程請求
+      if (parseScheduleFromText(message)) {
+        chatInput.value = '';
+        return;
+      }
+      
+      // 執行原本的sendMessage邏輯
+      return originalSendMessage.call(this);
+    };
+    
     // 全域函數
     window.sendSuggestion = sendSuggestion;
     window.installPWA = installPWA;
     window.dismissInstallPrompt = dismissInstallPrompt;
+    window.showScheduleForm = showScheduleForm;
+    window.hideScheduleForm = hideScheduleForm;
 
   </script>
 </body>
