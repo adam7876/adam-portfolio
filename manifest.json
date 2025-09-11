@@ -1,0 +1,73 @@
+{
+  "name": "Adam - 個人網站",
+  "short_name": "Adam Portfolio",
+  "description": "Adam的個人網站 - 單板滑雪教練與AI講師",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#4cc2ff",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "zh-TW",
+  "categories": ["business", "education", "lifestyle"],
+  "icons": [
+    {
+      "src": "R0003573.JPG",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshot-mobile.jpg",
+      "sizes": "390x844",
+      "type": "image/jpeg",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "screenshot-desktop.jpg", 
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AI客服",
+      "short_name": "AI客服",
+      "description": "直接開啟AI智能客服",
+      "url": "/#panel-ai-support",
+      "icons": [
+        {
+          "src": "R0003573.JPG",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "聯絡方式",
+      "short_name": "聯絡",
+      "description": "查看聯絡資訊",
+      "url": "/#panel-contact",
+      "icons": [
+        {
+          "src": "R0003573.JPG",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ]
+}

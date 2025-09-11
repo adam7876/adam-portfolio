@@ -4,6 +4,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Adam｜個人網站</title>
+  
+  <!-- PWA Meta Tags -->
+  <meta name="description" content="Adam的個人網站 - 單板滑雪教練與AI講師，提供AI智能客服服務" />
+  <meta name="theme-color" content="#4cc2ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Adam Portfolio" />
+  <meta name="msapplication-TileColor" content="#4cc2ff" />
+  <meta name="msapplication-tap-highlight" content="no" />
+  
+  <!-- PWA Icons -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="R0003573.JPG" />
+  <link rel="apple-touch-icon" href="R0003573.JPG" />
+  <link rel="mask-icon" href="R0003573.JPG" color="#4cc2ff" />
   <style>
     :root{
       --bg:#0b0f14; --card:#121826; --muted:#8aa0b2; --text:#e6edf3; --accent:#4cc2ff; --accent-2:#8ee3a6; --ring:#264966;
@@ -365,6 +380,96 @@
     // 初次載入/返回時同步
     window.addEventListener('hashchange', ()=>showTab(idFromHash()));
     showTab(idFromHash());
+
+    // PWA Service Worker 註冊
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((registration) => {
+            console.log('SW registered: ', registration);
+          })
+          .catch((registrationError) => {
+            console.log('SW registration failed: ', registrationError);
+          });
+      });
+    }
+
+    // PWA 安裝提示
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      
+      // 顯示安裝提示
+      showInstallPrompt();
+    });
+
+    function showInstallPrompt() {
+      // 創建安裝提示橫幅
+      const installBanner = document.createElement('div');
+      installBanner.id = 'install-banner';
+      installBanner.innerHTML = `
+        <div style="
+          position: fixed; top: 20px; left: 50%; transform: translateX(-50%); 
+          background: linear-gradient(135deg, var(--accent), var(--accent-2)); 
+          color: #fff; padding: 12px 20px; border-radius: 12px; 
+          box-shadow: 0 4px 20px rgba(76,194,255,.3); z-index: 1000;
+          display: flex; align-items: center; gap: 12px; font-weight: 600;
+          animation: slideDown 0.3s ease;
+        ">
+          📱 將此網站安裝到您的手機桌面
+          <button onclick="installPWA()" style="
+            background: rgba(255,255,255,.2); border: none; color: #fff; 
+            padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+          ">安裝</button>
+          <button onclick="dismissInstallPrompt()" style="
+            background: transparent; border: none; color: #fff; 
+            padding: 6px; border-radius: 8px; cursor: pointer; font-size: 18px;
+          ">×</button>
+        </div>
+      `;
+      document.body.appendChild(installBanner);
+      
+      // 5秒後自動隱藏
+      setTimeout(() => {
+        dismissInstallPrompt();
+      }, 10000);
+    }
+
+    function installPWA() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            console.log('用戶接受了安裝');
+          }
+          deferredPrompt = null;
+          dismissInstallPrompt();
+        });
+      }
+    }
+
+    function dismissInstallPrompt() {
+      const banner = document.getElementById('install-banner');
+      if (banner) {
+        banner.style.animation = 'slideUp 0.3s ease';
+        setTimeout(() => banner.remove(), 300);
+      }
+    }
+
+    // 添加動畫樣式
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes slideDown {
+        from { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+        to { transform: translateX(-50%) translateY(0); opacity: 1; }
+      }
+      @keyframes slideUp {
+        from { transform: translateX(-50%) translateY(0); opacity: 1; }
+        to { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
 
     // AI客服表單處理
     const supportForm = document.getElementById('supportForm');
