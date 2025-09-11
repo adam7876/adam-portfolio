@@ -131,6 +131,83 @@
       border:1px solid rgba(76,194,255,.2)
     }
     .ai-info h3{margin:0 0 12px; color:var(--accent)}
+    /* 智能對話框樣式 */
+    .chat-widget{position:fixed; bottom:20px; right:20px; z-index:1000; font-family:inherit}
+    .chat-toggle{
+      background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff; 
+      padding:12px 20px; border-radius:25px; cursor:pointer; display:flex; align-items:center; gap:8px;
+      box-shadow:0 4px 20px rgba(76,194,255,.3); transition:.3s transform ease; position:relative;
+      font-weight:600; border:none
+    }
+    .chat-toggle:hover{transform:translateY(-2px); box-shadow:0 6px 25px rgba(76,194,255,.4)}
+    .notification-dot{
+      position:absolute; top:-2px; right:-2px; width:12px; height:12px; 
+      background:#ff4757; border-radius:50%; animation:pulse 2s infinite
+    }
+    .chat-panel{
+      position:absolute; bottom:70px; right:0; width:350px; height:500px;
+      background:var(--card); border:1px solid rgba(255,255,255,.12); border-radius:16px;
+      box-shadow:0 20px 40px rgba(0,0,0,.4); display:flex; flex-direction:column; overflow:hidden
+    }
+    .chat-header{
+      padding:16px 20px; background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      color:#fff; display:flex; align-items:center; justify-content:space-between
+    }
+    .chat-header-info{display:flex; align-items:center; gap:12px}
+    .chat-avatar{font-size:24px}
+    .chat-title{font-weight:700; font-size:1rem}
+    .chat-subtitle{font-size:.85rem; opacity:.9}
+    .chat-close{background:none; border:none; color:#fff; font-size:24px; cursor:pointer; padding:0}
+    .chat-messages{flex:1; padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px}
+    .message{display:flex; gap:10px; align-items:flex-start}
+    .message-avatar{
+      width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-size:16px; flex-shrink:0
+    }
+    .bot-message .message-avatar{background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+    .user-message .message-avatar{background:rgba(255,255,255,.1)}
+    .user-message{flex-direction:row-reverse}
+    .message-content{max-width:80%}
+    .message-text{
+      background:rgba(255,255,255,.05); padding:10px 14px; border-radius:12px; 
+      color:var(--text); line-height:1.4; word-wrap:break-word
+    }
+    .user-message .message-text{background:var(--accent); color:#fff}
+    .message-time{font-size:.75rem; color:var(--muted); margin-top:4px}
+    .chat-input-container{padding:16px; border-top:1px solid rgba(255,255,255,.08)}
+    .chat-suggestions{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px}
+    .suggestion-btn{
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+      color:var(--text); padding:6px 10px; border-radius:12px; font-size:.8rem;
+      cursor:pointer; transition:.2s all ease
+    }
+    .suggestion-btn:hover{background:rgba(255,255,255,.1); border-color:var(--accent)}
+    .chat-input-area{display:flex; gap:8px}
+    .chat-input-area input{
+      flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+      padding:10px 14px; border-radius:12px; color:var(--text); font-size:.9rem
+    }
+    .chat-input-area input:focus{border-color:var(--accent); outline:none}
+    .chat-send-btn{
+      background:var(--accent); border:none; padding:10px 12px; border-radius:12px;
+      color:#fff; cursor:pointer; transition:.2s all ease
+    }
+    .chat-send-btn:hover{background:#3ba5e0}
+    .chat-send-btn:disabled{opacity:.5; cursor:not-allowed}
+    .chat-disclaimer{text-align:center; margin-top:8px; color:var(--muted)}
+    .typing-indicator{
+      display:flex; align-items:center; gap:4px; padding:10px 14px; 
+      background:rgba(255,255,255,.05); border-radius:12px; color:var(--muted)
+    }
+    .typing-dot{width:6px; height:6px; background:var(--muted); border-radius:50%; animation:typing 1.4s infinite}
+    .typing-dot:nth-child(2){animation-delay:.2s}
+    .typing-dot:nth-child(3){animation-delay:.4s}
+    @keyframes typing{0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-10px)}}
+    @keyframes pulse{0%{opacity:1; transform:scale(1)} 50%{opacity:.5; transform:scale(1.1)} 100%{opacity:1; transform:scale(1)}}
+    @media(max-width:480px){
+      .chat-panel{width:320px; height:450px}
+      .chat-widget{right:10px; bottom:10px}
+    }
   </style>
 </head>
 <body>
@@ -335,6 +412,55 @@
     <footer>© <span id="y"></span> Adam — Built with pure HTML/CSS/JS</footer>
   </div>
 
+  <!-- 智能對話框 -->
+  <div id="chatWidget" class="chat-widget">
+    <div id="chatToggle" class="chat-toggle">
+      <span class="chat-icon">🤖</span>
+      <span class="chat-text">AI助手</span>
+      <span class="notification-dot" id="notificationDot" style="display: none;"></span>
+    </div>
+    
+    <div id="chatPanel" class="chat-panel" style="display: none;">
+      <div class="chat-header">
+        <div class="chat-header-info">
+          <span class="chat-avatar">🤖</span>
+          <div>
+            <div class="chat-title">Adam AI助手</div>
+            <div class="chat-subtitle">關於此網站的問題</div>
+          </div>
+        </div>
+        <button id="chatClose" class="chat-close">×</button>
+      </div>
+      
+      <div id="chatMessages" class="chat-messages">
+        <div class="message bot-message">
+          <div class="message-avatar">🤖</div>
+          <div class="message-content">
+            <div class="message-text">您好！我是Adam的AI助手。我可以回答關於Adam的專業背景、服務內容、聯絡方式等網站相關問題。請問有什麼可以幫助您的嗎？</div>
+            <div class="message-time">現在</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="chat-input-container">
+        <div class="chat-suggestions">
+          <button class="suggestion-btn" onclick="sendSuggestion('Adam提供哪些服務？')">Adam提供哪些服務？</button>
+          <button class="suggestion-btn" onclick="sendSuggestion('如何聯絡Adam？')">如何聯絡Adam？</button>
+          <button class="suggestion-btn" onclick="sendSuggestion('Adam的專業背景是什麼？')">Adam的專業背景？</button>
+        </div>
+        <div class="chat-input-area">
+          <input type="text" id="chatInput" placeholder="詢問關於Adam或此網站的問題..." maxlength="200">
+          <button id="chatSend" class="chat-send-btn">
+            <span class="send-icon">📤</span>
+          </button>
+        </div>
+        <div class="chat-disclaimer">
+          <small>💡 此AI助手專門回答網站相關問題</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // 元素
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
@@ -470,6 +596,242 @@
       }
     `;
     document.head.appendChild(style);
+
+    // 智能對話框功能
+    const chatWidget = document.getElementById('chatWidget');
+    const chatToggle = document.getElementById('chatToggle');
+    const chatPanel = document.getElementById('chatPanel');
+    const chatClose = document.getElementById('chatClose');
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const chatSend = document.getElementById('chatSend');
+    const notificationDot = document.getElementById('notificationDot');
+    
+    let chatOpen = false;
+    let isWaitingResponse = false;
+    
+    // 網站內容上下文（用於AI判斷）
+    const websiteContext = {
+      name: "Adam",
+      title: "Snowboard Instructor · AI Lecturer", 
+      services: ["Google Workspace 自動化", "GAS / Apps Script", "生成式 AI 教學", "Snowboard Coaching"],
+      background: "曾在半導體產業任職九年，後轉為單板滑雪教練與 AI 講師",
+      expertise: ["企業與公部門數位轉型課程設計", "Google Apps Script 自動化與資料看板", "生成式 AI 工作坊", "單板滑雪教學"],
+      contact: {
+        email: "adam.snowboard@gmail.com",
+        line: "adamsnow2024", 
+        telegram: "@adamsnowboard",
+        github: "https://github.com/adamtsai",
+        linkedin: "https://linkedin.com/in/adamtsai"
+      },
+      location: "台灣／冬季日本"
+    };
+    
+    // 切換對話框
+    chatToggle.addEventListener('click', () => {
+      toggleChat();
+    });
+    
+    chatClose.addEventListener('click', () => {
+      toggleChat();
+    });
+    
+    function toggleChat() {
+      chatOpen = !chatOpen;
+      chatPanel.style.display = chatOpen ? 'flex' : 'none';
+      if (chatOpen) {
+        chatInput.focus();
+        notificationDot.style.display = 'none';
+      }
+    }
+    
+    // 發送訊息
+    chatSend.addEventListener('click', () => {
+      sendMessage();
+    });
+    
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    
+    // 建議問題
+    function sendSuggestion(text) {
+      chatInput.value = text;
+      sendMessage();
+    }
+    
+    async function sendMessage() {
+      const message = chatInput.value.trim();
+      if (!message || isWaitingResponse) return;
+      
+      // 顯示用戶訊息
+      addMessage(message, 'user');
+      chatInput.value = '';
+      
+      // 顯示打字指示器
+      showTypingIndicator();
+      isWaitingResponse = true;
+      chatSend.disabled = true;
+      
+      try {
+        // 發送到Make.com進行AI處理
+        const response = await sendToMakeChat(message);
+        
+        // 移除打字指示器
+        removeTypingIndicator();
+        
+        // 顯示AI回覆
+        if (response && response.reply) {
+          addMessage(response.reply, 'bot');
+        } else {
+          addMessage('抱歉，我暫時無法回答您的問題。請稍後再試或透過其他方式聯絡Adam。', 'bot');
+        }
+        
+      } catch (error) {
+        removeTypingIndicator();
+        addMessage('連線發生問題，請稍後再試。如有急需，請直接Email聯絡：adam.snowboard@gmail.com', 'bot');
+        console.error('Chat error:', error);
+      } finally {
+        isWaitingResponse = false;
+        chatSend.disabled = false;
+      }
+    }
+    
+    async function sendToMakeChat(userMessage) {
+      // 準備發送給Make.com的數據
+      const chatData = {
+        type: 'chat',
+        userMessage: userMessage,
+        websiteContext: JSON.stringify(websiteContext),
+        timestamp: new Date().toISOString(),
+        sessionId: generateSessionId(),
+        instructions: "你是Adam的網站AI助手。只回答與Adam個人、服務、專業背景、聯絡方式等網站內容相關的問題。如果問題與網站內容無關，請禮貌地說明你只能回答網站相關問題，並引導用戶使用正確的聯絡方式。回覆要專業、友善且簡潔。"
+      };
+      
+      // 發送到Make.com webhook
+      const response = await fetch('https://hook.us2.make.com/ejbhdpxrgk8n2xdvxhxf2l6tquikwwn8', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(chatData)
+      });
+      
+      if (response.ok) {
+        // 這裡需要等待Make.com處理並回傳結果
+        // 由於Make.com是異步處理，我們需要實作輪詢或webhook回調
+        return await waitForMakeResponse(chatData.sessionId);
+      } else {
+        throw new Error('Failed to send message');
+      }
+    }
+    
+    // 簡化版本：直接使用本地邏輯判斷（可作為備用方案）
+    function getLocalResponse(message) {
+      const msg = message.toLowerCase();
+      
+      // 服務相關問題
+      if (msg.includes('服務') || msg.includes('教學') || msg.includes('課程')) {
+        return "Adam提供以下服務：\n• AI教學與數位轉型課程\n• Google Apps Script自動化\n• 單板滑雪教學\n• 企業AI工作坊\n\n需要詳細了解可透過AI客服表單提交具體需求！";
+      }
+      
+      // 聯絡方式
+      if (msg.includes('聯絡') || msg.includes('contact') || msg.includes('email')) {
+        return "可以透過以下方式聯絡Adam：\n📧 Email: adam.snowboard@gmail.com\n📱 LINE: adamsnow2024\n💬 Telegram: @adamsnowboard\n\n也歡迎使用網站上的AI客服表單！";
+      }
+      
+      // 背景經歷
+      if (msg.includes('背景') || msg.includes('經歷') || msg.includes('經驗')) {
+        return "Adam擁有豐富的跨領域經驗：\n• 半導體產業9年資歷\n• 專業單板滑雪教練\n• AI講師與數位轉型顧問\n\n專精於將技術知識轉化為實用的教學內容。";
+      }
+      
+      // 非相關問題
+      if (msg.includes('天氣') || msg.includes('新聞') || msg.includes('股票') || msg.includes('政治')) {
+        return "抱歉，我只能回答關於Adam和此網站的相關問題。如果您有其他需求，建議直接與Adam聯絡：adam.snowboard@gmail.com";
+      }
+      
+      // 預設回覆
+      return "感謝您的提問！我專門回答關於Adam的服務、背景和聯絡方式等問題。您可以：\n• 點擊上方建議問題\n• 詢問Adam的專業服務\n• 了解聯絡方式\n• 使用AI客服表單提交詳細需求";
+    }
+    
+    // 等待Make.com回應（簡化版本，實際需要實作webhook回調）
+    async function waitForMakeResponse(sessionId) {
+      // 暫時使用本地回覆作為示範
+      await new Promise(resolve => setTimeout(resolve, 1500)); // 模擬處理時間
+      return { reply: getLocalResponse(chatInput.value) };
+    }
+    
+    function addMessage(text, sender) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = \`message \${sender}-message\`;
+      
+      const avatarDiv = document.createElement('div');
+      avatarDiv.className = 'message-avatar';
+      avatarDiv.textContent = sender === 'bot' ? '🤖' : '👤';
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      
+      const textDiv = document.createElement('div');
+      textDiv.className = 'message-text';
+      textDiv.textContent = text;
+      
+      const timeDiv = document.createElement('div');
+      timeDiv.className = 'message-time';
+      timeDiv.textContent = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit'});
+      
+      contentDiv.appendChild(textDiv);
+      contentDiv.appendChild(timeDiv);
+      
+      messageDiv.appendChild(avatarDiv);
+      messageDiv.appendChild(contentDiv);
+      
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      
+      // 如果對話框未開啟且是bot訊息，顯示通知點
+      if (!chatOpen && sender === 'bot') {
+        notificationDot.style.display = 'block';
+      }
+    }
+    
+    function showTypingIndicator() {
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'message bot-message';
+      typingDiv.id = 'typing-indicator';
+      
+      typingDiv.innerHTML = \`
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+          <div class="typing-indicator">
+            <span>AI思考中</span>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+          </div>
+        </div>
+      \`;
+      
+      chatMessages.appendChild(typingDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function removeTypingIndicator() {
+      const typingIndicator = document.getElementById('typing-indicator');
+      if (typingIndicator) {
+        typingIndicator.remove();
+      }
+    }
+    
+    function generateSessionId() {
+      return 'chat_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+    
+    // 全域函數
+    window.sendSuggestion = sendSuggestion;
 
     // AI客服表單處理
     const supportForm = document.getElementById('supportForm');
